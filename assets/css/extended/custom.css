@@ -405,6 +405,48 @@ html[data-theme="dark"] #theme-toggle .sun {
   color: var(--content);
 }
 
+.post-content.md-content img {
+  width: auto;
+  max-width: min(100%, 900px);
+  height: auto;
+  max-height: min(70vh, 720px);
+  object-fit: contain;
+}
+
+.post-content.md-content.is-motion-ready img {
+  opacity: 0;
+  transform: translateY(1.4rem);
+  transition: opacity 1s cubic-bezier(0.2, 0.75, 0.2, 1) var(--image-reveal-delay, 0s),
+    transform 1.1s cubic-bezier(0.2, 0.75, 0.2, 1) var(--image-reveal-delay, 0s);
+}
+
+.post-content.md-content.is-motion-ready img.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.post-content.md-content.is-image-effects-ready img.is-image-loading {
+  min-height: 96px;
+  background: linear-gradient(110deg, var(--theme) 30%, var(--code-bg) 45%, var(--theme) 60%);
+  background-size: 220% 100%;
+  animation: moment-image-shimmer 1.8s ease-in-out infinite;
+}
+
+.post-content.md-content.is-image-effects-ready img.is-image-loading {
+  opacity: 0;
+}
+
+.post-content.md-content.is-image-effects-ready img.is-image-loaded {
+  opacity: 1;
+  transition: opacity 0.55s ease, transform 1.4s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .post-content.md-content.is-image-effects-ready img.is-image-loaded:hover {
+    transform: scale(1.04);
+  }
+}
+
 .post-content h2,
 .post-content h3,
 .post-content h4 {
@@ -1869,29 +1911,24 @@ html[data-theme="dark"] #theme-toggle .sun {
 
 /* 智能画廊 (Moment Gallery) 响应式网格布局 */
 .moment-gallery {
-  background: var(--border);
-  border-radius: 12px;
-  gap: 4px;
+  background: var(--theme);
+  gap: 8px;
   margin-top: 14px;
   display: grid;
-  overflow: hidden;
+  align-items: start;
 }
 
 .moment-gallery img {
-  object-fit: cover;
+  object-fit: contain;
   border: 0;
   width: 100%;
   min-width: 0;
-  height: 100%;
-  min-height: 0;
+  height: auto;
+  max-height: none;
   margin: 0;
   display: block;
   cursor: zoom-in;
-  transition: opacity 0.15s ease;
-}
-
-.moment-gallery img:hover {
-  opacity: 0.92;
+  transition: transform 0.28s cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 /* 单图 (Solo) */
@@ -1899,6 +1936,58 @@ html[data-theme="dark"] #theme-toggle .sun {
   background: transparent;
   border-radius: 0;
   display: block;
+}
+
+.moment-gallery[data-layout="solo"] .moment-gallery__cell {
+  display: inline-flex;
+  overflow: visible;
+  background: transparent;
+}
+
+.moment-gallery__cell {
+  min-width: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--theme);
+}
+
+.moments-container.is-motion-ready .moment-gallery__cell {
+  opacity: 0;
+  transform: translateY(1.4rem);
+  transition: opacity 1s cubic-bezier(0.2, 0.75, 0.2, 1) var(--moment-reveal-delay, 0s),
+    transform 1.1s cubic-bezier(0.2, 0.75, 0.2, 1) var(--moment-reveal-delay, 0s);
+}
+
+.moments-container.is-motion-ready .moment-gallery__cell.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.moments-container.is-image-effects-ready .moment-gallery__cell.is-image-loading {
+  min-height: 96px;
+  background: linear-gradient(110deg, var(--theme) 30%, var(--code-bg) 45%, var(--theme) 60%);
+  background-size: 220% 100%;
+  animation: moment-image-shimmer 1.8s ease-in-out infinite;
+}
+
+.moments-container.is-image-effects-ready .moment-gallery__cell.is-image-loading img {
+  opacity: 0;
+}
+
+.moments-container.is-image-effects-ready .moment-gallery__cell.is-image-loaded img {
+  opacity: 1;
+  transition: opacity 0.55s ease, transform 1.4s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
+@keyframes moment-image-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
 }
 
 .moment-gallery[data-layout="solo"] img {
@@ -1911,69 +2000,54 @@ html[data-theme="dark"] #theme-toggle .sun {
   margin: 0;
 }
 
-/* 双图 (Pair) */
-.moment-gallery[data-layout="pair"] {
-  aspect-ratio: 16 / 9;
-  grid-template-columns: repeat(2, 1fr);
-}
-
-/* 三图 (Triple 画报风) */
-.moment-gallery[data-layout="triple"] {
-  aspect-ratio: 4 / 3;
-  grid-template-rows: repeat(2, 1fr);
-  grid-template-columns: 1.35fr 1fr;
-}
-
-.moment-gallery[data-layout="triple"] > :first-child {
-  grid-area: 1 / 1 / span 2;
-}
-
-/* 四图 (Grid 四宫格) */
+/* 多图使用统一的两列宫格，每张图都完整显示 */
 .moment-gallery[data-layout="grid"] {
-  aspect-ratio: 4 / 3;
-  grid-template-rows: repeat(2, 1fr);
+  width: 100%;
+  max-width: 640px;
+  max-height: min(70vh, 640px);
   grid-template-columns: repeat(2, 1fr);
-}
-
-/* 五图及以上 (Mosaic 拼贴) */
-.moment-gallery[data-layout="mosaic"] {
-  aspect-ratio: 4 / 3;
-  grid-template-rows: repeat(2, 1fr);
-  grid-template-columns: repeat(6, 1fr);
-}
-
-.moment-gallery[data-layout="mosaic"] > :nth-child(-n+2) {
-  grid-column: span 3;
-}
-
-.moment-gallery[data-layout="mosaic"] > :nth-child(n+3) {
-  grid-column: span 2;
-}
-
-.moment-gallery[data-layout="mosaic"] > :nth-child(n+6) {
-  display: none;
-}
-
-.moment-gallery__cell {
-  min-width: 0;
-  display: flex;
-  position: relative;
   overflow: hidden;
 }
 
-.moment-gallery__count {
-  color: #fff;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  pointer-events: none;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.35rem;
-  font-weight: 700;
-  position: absolute;
-  inset: 0;
+.moment-gallery[data-layout="grid"].is-height-fitted {
+  align-items: stretch;
+}
+
+.moment-gallery[data-layout="grid"].is-height-fitted .moment-gallery__cell,
+.moment-gallery[data-layout="grid"].is-height-fitted img {
+  height: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .moment-gallery__cell:hover img {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-content.md-content.is-motion-ready img {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .post-content.md-content.is-image-effects-ready img.is-image-loading {
+    animation: none;
+  }
+
+  .moments-container.is-motion-ready .moment-gallery__cell {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .moments-container.is-image-effects-ready .moment-gallery__cell.is-image-loading {
+    animation: none;
+  }
+
+  .moment-gallery img {
+    transition: none;
+  }
 }
 
 .moments-empty {

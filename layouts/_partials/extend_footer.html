@@ -74,3 +74,5 @@
   }
 })();
 </script>
+{{- $imageEffectsJs := resources.Get "js/image-effects.js" | resources.Minify | fingerprint }}
+<script defer src="{{ $imageEffectsJs.RelPermalink }}" integrity="{{ $imageEffectsJs.Data.Integrity }}"></script>
