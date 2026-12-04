@@ -41,19 +41,12 @@
             {{- $count := len . }}
             {{- if gt $count 0 }}
             {{- $layout := "solo" }}
-            {{- if eq $count 2 }}{{ $layout = "pair" }}
-            {{- else if eq $count 3 }}{{ $layout = "triple" }}
-            {{- else if eq $count 4 }}{{ $layout = "grid" }}
-            {{- else if ge $count 5 }}{{ $layout = "mosaic" }}
-            {{- end }}
+            {{- if gt $count 1 }}{{ $layout = "grid" }}{{ end }}
 
             <div class="moment-gallery" data-count="{{ $count }}" data-layout="{{ $layout }}">
               {{- range $i, $img := . }}
               <div class="moment-gallery__cell">
                 <img src="{{ $img }}" alt="配图 {{ add $i 1 }}" loading="lazy" decoding="async" />
-                {{- if and (eq $layout "mosaic") (eq $i 4) (gt $count 5) }}
-                <div class="moment-gallery__count">+{{ sub $count 5 }}</div>
-                {{- end }}
               </div>
               {{- end }}
             </div>
