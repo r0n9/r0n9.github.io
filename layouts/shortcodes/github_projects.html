@@ -1,0 +1,242 @@
+{{- $username := .Get "username" | default "r0n9" -}}
+{{- $limit := int (.Get "limit" | default 6) -}}
+{{- $months := int (.Get "months" | default 12) -}}
+{{- $exclude := .Get "exclude" | default "" -}}
+{{- $projects := .Page.Params.projects | default (slice) -}}
+{{- $curated := dict -}}
+{{- range $projects -}}
+  {{- $curated = merge $curated (dict (lower .name) (dict "description" .description "language" .language)) -}}
+{{- end -}}
+{{- $id := printf "gh-projects-%s" (md5 (printf "%s-%s" $username $exclude)) -}}
+
+<div
+  class="about-projects-wrapper"
+  id="{{ $id }}"
+  data-username="{{ $username }}"
+  data-limit="{{ $limit }}"
+  data-months="{{ $months }}"
+  data-exclude="{{ $exclude }}"
+  data-curated='{{ $curated | jsonify }}'
+>
+  <div class="about-projects-grid" data-role="grid">
+    {{- range $projects }}
+      {{- $lang := .language | default "" }}
+      {{- $langKey := lower $lang }}
+      <a class="about-project-card" href="{{ .url }}" target="_blank" rel="noopener noreferrer">
+        <div class="about-project-header">
+          <span class="about-project-title">
+            <svg class="about-project-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/>
+            </svg>
+            <span class="about-project-name">{{ .name }}</span>
+          </span>
+          <span class="about-project-arrow" aria-hidden="true">↗</span>
+        </div>
+        {{- with .description }}
+        <p class="about-project-desc">{{ . }}</p>
+        {{- end }}
+        <div class="about-project-meta">
+          {{- if $lang }}
+          <span class="about-project-lang">
+            <span class="lang-dot" data-lang="{{ $langKey }}" aria-hidden="true"></span>
+            <span>{{ $lang }}</span>
+          </span>
+          {{- end }}
+          {{- if and .stars (gt (int .stars) 0) }}
+          <span class="about-project-stat" title="GitHub Stars">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">
+              <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/>
+            </svg>
+            <span>{{ .stars }}</span>
+          </span>
+          {{- end }}
+          {{- with .updated }}
+          <span class="about-project-updated">更新于 {{ . }}</span>
+          {{- end }}
+        </div>
+      </a>
+    {{- end }}
+  </div>
+  <div class="about-projects-note">
+    <span>仅筛选展示近 {{ $months }} 个月活跃更新的公开原创项目（排除 Fork）</span>
+    <a href="https://github.com/{{ $username }}?tab=repositories&type=source" target="_blank" rel="noopener noreferrer">查看全部仓库 ↗</a>
+  </div>
+</div>
+
+<script>
+(function() {
+  const container = document.getElementById('{{ $id }}');
+  if (!container) return;
+  const grid = container.querySelector('[data-role="grid"]');
+  if (!grid) return;
+
+  const username = container.getAttribute('data-username') || 'r0n9';
+  const limit = parseInt(container.getAttribute('data-limit') || '6', 10);
+  const months = parseInt(container.getAttribute('data-months') || '12', 10);
+  const excludeSet = new Set(
+    (container.getAttribute('data-exclude') || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+
+  let curated = {};
+  try {
+    curated = JSON.parse(container.getAttribute('data-curated') || '{}') || {};
+  } catch (e) {
+    curated = {};
+  }
+
+  const cacheKey = 'gh_public_repos_' + username;
+  const ttlMs = 3600000;
+  const cutoffMs = Date.now() - months * 30.4375 * 86400 * 1000;
+
+  function createSvg(pathD, size) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pathD);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function renderRepos(repos) {
+    if (!Array.isArray(repos)) return;
+    const filtered = repos
+      .filter(r => {
+        if (!r || r.private || r.fork || r.archived) return false;
+        if (typeof r.name !== 'string' || excludeSet.has(r.name.toLowerCase())) return false;
+        if (typeof r.html_url !== 'string' || !r.html_url.startsWith('https://github.com/')) return false;
+        const pushedMs = Date.parse(r.pushed_at || '');
+        if (Number.isNaN(pushedMs) || pushedMs < cutoffMs) return false;
+        return true;
+      })
+      .sort((a, b) => Date.parse(b.pushed_at || 0) - Date.parse(a.pushed_at || 0))
+      .slice(0, limit);
+
+    if (filtered.length === 0) return;
+
+    const repoIconPath = 'M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z';
+    const starIconPath = 'M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z';
+
+    const fragment = document.createDocumentFragment();
+    filtered.forEach(r => {
+      const override = curated[r.name.toLowerCase()] || {};
+      const lang = r.language || override.language || '';
+      const desc = override.description || r.description || '';
+      const stars = Number(r.stargazers_count) || 0;
+      const updated = (r.pushed_at || '').slice(0, 7);
+
+      const card = document.createElement('a');
+      card.className = 'about-project-card';
+      card.href = r.html_url;
+      card.target = '_blank';
+      card.rel = 'noopener noreferrer';
+
+      const header = document.createElement('div');
+      header.className = 'about-project-header';
+
+      const title = document.createElement('span');
+      title.className = 'about-project-title';
+      const icon = createSvg(repoIconPath, 14);
+      icon.classList.add('about-project-icon');
+      const name = document.createElement('span');
+      name.className = 'about-project-name';
+      name.textContent = r.name;
+      title.appendChild(icon);
+      title.appendChild(name);
+
+      const arrow = document.createElement('span');
+      arrow.className = 'about-project-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '↗';
+
+      header.appendChild(title);
+      header.appendChild(arrow);
+      card.appendChild(header);
+
+      if (desc) {
+        const descEl = document.createElement('p');
+        descEl.className = 'about-project-desc';
+        descEl.textContent = desc;
+        card.appendChild(descEl);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'about-project-meta';
+
+      if (lang) {
+        const langWrap = document.createElement('span');
+        langWrap.className = 'about-project-lang';
+        const dot = document.createElement('span');
+        dot.className = 'lang-dot';
+        dot.setAttribute('data-lang', lang.toLowerCase());
+        dot.setAttribute('aria-hidden', 'true');
+        const langText = document.createElement('span');
+        langText.textContent = lang;
+        langWrap.appendChild(dot);
+        langWrap.appendChild(langText);
+        meta.appendChild(langWrap);
+      }
+
+      if (stars > 0) {
+        const starWrap = document.createElement('span');
+        starWrap.className = 'about-project-stat';
+        starWrap.title = 'GitHub Stars';
+        starWrap.appendChild(createSvg(starIconPath, 12));
+        const starText = document.createElement('span');
+        starText.textContent = String(stars);
+        starWrap.appendChild(starText);
+        meta.appendChild(starWrap);
+      }
+
+      if (updated) {
+        const updatedEl = document.createElement('span');
+        updatedEl.className = 'about-project-updated';
+        updatedEl.textContent = '更新于 ' + updated;
+        meta.appendChild(updatedEl);
+      }
+
+      card.appendChild(meta);
+      fragment.appendChild(card);
+    });
+
+    grid.innerHTML = '';
+    grid.appendChild(fragment);
+  }
+
+  let hasFreshCache = false;
+  try {
+    const raw = localStorage.getItem(cacheKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.data)) {
+        renderRepos(parsed.data);
+        if (Date.now() - parsed.ts < ttlMs) {
+          hasFreshCache = true;
+        }
+      }
+    }
+  } catch (e) {}
+
+  if (hasFreshCache) return;
+
+  fetch('https://api.github.com/users/' + encodeURIComponent(username) + '/repos?type=owner&sort=pushed&per_page=30')
+    .then(res => {
+      if (!res.ok) throw new Error('GitHub API error');
+      return res.json();
+    })
+    .then(data => {
+      if (!Array.isArray(data)) return;
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: data }));
+      } catch (e) {}
+      renderRepos(data);
+    })
+    .catch(() => {});
+})();
+</script>

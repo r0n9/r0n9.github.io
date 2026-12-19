@@ -93,8 +93,6 @@ params:
   socialIcons:
     - name: "github"
       url: "https://github.com/r0n9"
-    - name: "email"
-      url: "mailto:87953343@qq.com"
     - name: "rss"
       url: "/index.xml"
 
