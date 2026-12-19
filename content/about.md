@@ -26,12 +26,12 @@ projects:
     language: "Go"
     stars: 0
     updated: "2026-10"
-  - name: "openlist-strm-go"
-    url: "https://github.com/r0n9/openlist-strm-go"
-    description: "Go 语言编写的高性能工具，自动扫描网盘挂载目录生成 .strm 流媒体文件、匹配字幕并同步至 NAS / SMB 共享。"
-    language: "Go"
+  - name: "UUyc-companion"
+    url: "https://github.com/r0n9/UUyc-companion"
+    description: "KuUu 远程伴侣：改善 Mac 被 UU远程 与 KuKu远程 控制时的显示体验，自动匹配控制端同分辨率 HiDPI 虚拟屏，支持免重授权固定签名与零依赖热更新。"
+    language: "Swift"
     stars: 0
-    updated: "2026-03"
+    updated: "2026-12"
 ---
 
 {{< about_hero name="R0n9" tagline="后端开发者 · 开源探索者 · HomeLab 极客" >}}
@@ -42,7 +42,7 @@ projects:
 
 ### 代表开源项目
 
-{{< github_projects username="r0n9" limit="6" months="12" exclude="r0n9.github.io,v2ray-analyzer" >}}
+{{< github_projects username="r0n9" limit="6" months="12" exclude="r0n9.github.io,v2ray-analyzer,openlist-strm-go" include="UUyc-companion" >}}
 
 ---
 

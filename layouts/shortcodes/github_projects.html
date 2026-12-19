@@ -2,6 +2,7 @@
 {{- $limit := int (.Get "limit" | default 6) -}}
 {{- $months := int (.Get "months" | default 12) -}}
 {{- $exclude := .Get "exclude" | default "" -}}
+{{- $include := .Get "include" | default "" -}}
 {{- $projects := .Page.Params.projects | default (slice) -}}
 {{- $curated := dict -}}
 {{- range $projects -}}
@@ -16,6 +17,7 @@
   data-limit="{{ $limit }}"
   data-months="{{ $months }}"
   data-exclude="{{ $exclude }}"
+  data-include="{{ $include }}"
   data-curated='{{ $curated | jsonify }}'
 >
   <div class="about-projects-grid" data-role="grid">
@@ -58,7 +60,7 @@
     {{- end }}
   </div>
   <div class="about-projects-note">
-    <span>仅筛选展示近 {{ $months }} 个月活跃更新的公开原创项目（排除 Fork）</span>
+    <span>{{- if $include }}仅筛选展示近 {{ $months }} 个月活跃更新的公开项目{{ else }}仅筛选展示近 {{ $months }} 个月活跃更新的公开原创项目（排除 Fork）{{ end }}</span>
     <a href="https://github.com/{{ $username }}?tab=repositories&type=source" target="_blank" rel="noopener noreferrer">查看全部仓库 ↗</a>
   </div>
 </div>
@@ -75,6 +77,12 @@
   const months = parseInt(container.getAttribute('data-months') || '12', 10);
   const excludeSet = new Set(
     (container.getAttribute('data-exclude') || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const includeSet = new Set(
+    (container.getAttribute('data-include') || '')
       .split(',')
       .map(s => s.trim().toLowerCase())
       .filter(Boolean)
@@ -108,8 +116,11 @@
     if (!Array.isArray(repos)) return;
     const filtered = repos
       .filter(r => {
-        if (!r || r.private || r.fork || r.archived) return false;
-        if (typeof r.name !== 'string' || excludeSet.has(r.name.toLowerCase())) return false;
+        if (!r || r.private || r.archived) return false;
+        if (typeof r.name !== 'string') return false;
+        const lowerName = r.name.toLowerCase();
+        if (excludeSet.has(lowerName)) return false;
+        if (r.fork && !includeSet.has(lowerName)) return false;
         if (typeof r.html_url !== 'string' || !r.html_url.startsWith('https://github.com/')) return false;
         const pushedMs = Date.parse(r.pushed_at || '');
         if (Number.isNaN(pushedMs) || pushedMs < cutoffMs) return false;

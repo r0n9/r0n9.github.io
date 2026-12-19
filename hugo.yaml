@@ -84,7 +84,7 @@ params:
       后端开发者 · 开源探索者 · HomeLab 极客
 
       热衷于打磨轻量高效的私有化工具，专注 **Go / 云原生 / 边缘计算 / 跨端协同**：
-      - 📹 **流媒体与私有云**：轻量自建 NAS 视频监控系统 [camkeep](https://github.com/r0n9/camkeep)、网盘流媒体挂载工具 [openlist-strm-go](https://github.com/r0n9/openlist-strm-go)
+      - 📹 **流媒体与远程协同**：轻量自建 NAS 视频监控系统 [camkeep](https://github.com/r0n9/camkeep)、Mac 远程显示增强工具 [UUyc-companion](https://github.com/r0n9/UUyc-companion)
       - 🔒 **隐私安全与效率**：纯离线密码管理插件 [vaultwarden-offline](https://github.com/r0n9/vaultwarden-offline)、跨设备隔空剪贴板 Boardrop
       - 🌐 **网络协议与运维**：WebRTC 实时通信、NAT 穿透、Cloudflare Serverless 与 Linux 自动化
 
